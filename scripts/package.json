@@ -1,0 +1,9 @@
+{
+  "name": "ellenial-maps-photo-tools",
+  "private": true,
+  "description": "Pinned tools for the weekly photo step (.github/workflows/weekly-data.yml). Installed with npm ci so the job never pulls a brand-new release.",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3",
+    "sharp": "~0.35"
+  }
+}
