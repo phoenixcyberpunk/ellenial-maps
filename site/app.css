@@ -364,6 +364,9 @@ body.is-locked { overflow: hidden; overscroll-behavior: none; }
   .home__top .brandbar { display: contents; }
   .home__top .brandmark { grid-area: brand; padding-top: 12px; }
   .home__top .brandbar > :not(.brandmark) { grid-area: dog; justify-self: end; margin-top: 12px; }
+  /* Two-row header on a computer: the name sits left of the search, ☰ · dog · ? to the right (no overlap). */
+  .home__top .brandbar > .es-row1 { grid-area: brand; justify-self: start; border-bottom: 0; padding: 12px 0 0; }
+  .home__top .brandbar > .es-row2 { grid-area: dog; justify-self: end; margin-top: 12px; }
   .home__top .search { grid-area: search; margin-top: 12px; }
   .home__top .chiprow { grid-area: chips; margin-right: 0; }
   .home__top .chiprow .chip--more { margin-right: 0; }
@@ -377,7 +380,7 @@ body.is-locked { overflow: hidden; overscroll-behavior: none; }
   .stage .map { position: relative; inset: auto; flex: 1; min-width: 0; }
   .home--list .map { display: block; }
   .home--list .stage { overflow: hidden; }
-  .sheet { position: relative; order: -1; flex: none; width: 420px; height: 100%; border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); }
+  .sheet { position: relative; order: -1; flex: none; width: 420px; height: 100%; border-radius: 0; box-shadow: none; border-right: 3px solid var(--edge); } /* a clear edge between the places and the map (Ellen, 15 Dec 2026) */
   .sheet__head { padding-top: 12px; }
   .home--map .sheet__body, .home--list .sheet__body { display: block; overflow-y: auto; padding-bottom: 0; }
   .sheet__switch, .home--list .map-fab-wrap { display: none; }
