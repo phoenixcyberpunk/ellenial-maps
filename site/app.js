@@ -141,6 +141,8 @@
     const s = t()
     return h('button', {
       class: 'dog-switch' + (withHint ? ' dog-switch--row' : ''), 'aria-pressed': String(state.dog), type: 'button',
+      // The header says just "Dog?" (Ellen, 15 Dec 2026); screen readers get the whole question.
+      'aria-label': withHint ? null : s.dogSwitchLong,
       onclick: () => { state.dog = !state.dog; store.set('dog', state.dog); render() },
     },
     art('paw', withHint ? 24 : 18),

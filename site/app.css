@@ -359,18 +359,26 @@ body.is-locked { overflow: hidden; overscroll-behavior: none; }
 
 /* ---------- computers: 900 px and wider (like ellenial weather; phones unchanged) ---------- */
 @media (min-width: 900px) {
-  /* Header in one row: name, search, dog switch; then chips and the view switch side by side. */
-  .home__top { max-width: none; padding: 0 24px 12px; display: grid; grid-template-columns: auto minmax(280px, 520px) 1fr; grid-template-areas: "brand search dog" "chips chips tools"; column-gap: 24px; align-items: center; }
-  .home__top .brandbar { display: contents; }
+  /* Header on a computer (Ellen, 15 Dec 2026): name · a long search · Near me · Dog? on top (line under),
+     then ☰ · Nature, Water, Urban, More · ? at the far right. */
+  .home__top { max-width: none; width: 100%; box-sizing: border-box; padding: 0 24px 12px; display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: "brand search tools dog" "menu chips chips help"; column-gap: 16px; align-items: center; }
+  .home__top .brandbar, .home__top .brandbar > .es-row2 { display: contents; }
   .home__top .brandmark { grid-area: brand; padding-top: 12px; }
   .home__top .brandbar > :not(.brandmark) { grid-area: dog; justify-self: end; margin-top: 12px; }
-  /* Two-row header on a computer: the name sits left of the search, ☰ · dog · ? to the right (no overlap). */
-  .home__top .brandbar > .es-row1 { grid-area: brand; justify-self: start; border-bottom: 0; padding: 12px 0 0; }
-  .home__top .brandbar > .es-row2 { grid-area: dog; justify-self: end; margin-top: 12px; }
-  .home__top .search { grid-area: search; margin-top: 12px; }
-  .home__top .chiprow { grid-area: chips; margin-right: 0; }
+  /* The name sits in its own column (so the search starts right after it); the row's line is drawn by ::before. */
+  .home__top .brandbar > .es-row1 { display: contents; }
+  .home__top .es-row1 > .brandmark { grid-area: brand; padding: 12px 0; }
+  .home__top::before { content: ""; grid-area: 1 / 1 / 2 / -1; align-self: stretch; border-bottom: 1px solid var(--line); pointer-events: none; }
+  .home__top .es-row2 > .es-push { display: none; }
+  .home__top .es-row2 > .es-menu { grid-area: menu; justify-self: start; margin-top: 12px; }
+  .home__top .es-row2 > .dog-switch { grid-area: dog; margin-top: 0; z-index: 1; }
+  .home__top .es-row2 > .help-btn { grid-area: help; justify-self: end; margin-top: 12px; }
+  .home__top .search { grid-area: search; margin-top: 0; width: 100%; z-index: 1; }
+  .home__top .toolbar { grid-area: tools; margin-top: 0; z-index: 1; }
+  .home__top .chiprow { grid-area: chips; margin: 12px 0 0; min-width: 0; }
+  /* No sideways scrolling on a computer (Ellen, 15 Dec 2026): all seven filters fit in the second row. */
+  .home__top .chiprow__scroll { flex: 0 1 auto; overflow: visible; flex-wrap: wrap; -webkit-mask-image: none; mask-image: none; }
   .home__top .chiprow .chip--more { margin-right: 0; }
-  .home__top .toolbar { grid-area: tools; justify-self: end; margin-top: 10px; }
   .home--searching .search-results { max-width: 640px; margin: 0 auto; width: 100%; }
   /* The list beside the map instead of a pull-up panel over it. */
   .stage { max-width: none; display: flex; border-top: 1px solid var(--line); }
