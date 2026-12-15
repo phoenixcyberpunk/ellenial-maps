@@ -655,11 +655,8 @@
       return fill(box, h('div', { class: 'search-empty' },
         settingIcon('nature', 40),
         h('h2', { class: 'search-empty__title' }, s.searchNothingTitle(search.q.trim())),
-        h('p', null, s.searchNothingText),
-        h('p', null, s.searchNothingTry),
-        h('div', { class: 'search-empty__actions' },
-          h('a', { class: 'pill-btn pill-btn--wide', href: '#/filters', onclick: () => closeSearch() }, s.searchBrowseFilters),
-          h('a', { class: 'pill-btn pill-btn--wide pill-btn--outline', href: 'https://lunch.ellenial.app/', rel: 'noopener' }, s.searchLunch))))
+        // Just the one thing people need to know (Ellen, 15 Dec 2026): the map only covers Sweden.
+        h('p', null, s.searchNothingText)))
     }
     const len = q.length
     fill(box,

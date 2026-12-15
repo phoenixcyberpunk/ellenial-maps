@@ -339,7 +339,7 @@ body.is-locked { overflow: hidden; overscroll-behavior: none; }
 .search-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 36px 8px 0; text-align: center; color: var(--muted); }
 .search-empty > svg { color: var(--accent-ink); }
 .search-empty__title { margin: 0; font: 500 22px/1.25 var(--serif); color: var(--ink); }
-.search-empty p { margin: 0; max-width: 320px; font-size: 15px; line-height: 1.5; }
+.search-empty p { margin: 0; max-width: 420px; font-size: 15px; line-height: 1.5; }
 .search-empty__actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 12px; }
 .pill-btn--outline { background: transparent; color: var(--ink); border: 1.5px solid var(--edge); }
 
