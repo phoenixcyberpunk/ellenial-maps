@@ -41,7 +41,8 @@
     set(k, v) { try { localStorage.setItem('ellenial-maps:' + k, JSON.stringify(v)) } catch { /* private mode: fine */ } },
   }
 
-  let lang = store.get('lang', null) || ((navigator.languages || [navigator.language || 'en']).some((l) => /^sv\b/i.test(l)) ? 'sv' : 'en')
+  const phoneLang = () => ((navigator.languages || [navigator.language || 'en']).some((l) => /^sv\b/i.test(l)) ? 'sv' : 'en')
+  let lang = store.get('lang', null) || phoneLang()
   const t = () => window.STRINGS[lang]
 
   const CENTRE = { lat: 57.7072, lon: 11.9668 } // Gustaf Adolfs torg
@@ -330,28 +331,36 @@
           h('a', { href: 'https://ellenial.app' }, s.footerTool), ' · ',
           h('a', { href: 'https://github.com/phoenixcyberpunk/ellenial-maps' }, s.footerSource), ' · ',
           h('a', { href: 'https://ellenial.app/thanks' }, s.footerThanks), ' · ',
-          h('a', { href: s.footerFeedbackUrl }, s.footerFeedback))),
-      h('div', { class: 'footer__prefs ell-controls' }, langSwitch(), themeSwitch()))
+          h('a', { href: s.footerFeedbackUrl }, s.footerFeedback))))
   }
 
-  // Auto / Light / Dark, from the shared Ellenial pattern (ellenial-theme.js), saved on this phone only.
-  function themeSwitch() {
-    const s = t()
-    if (!window.EllenialTheme) return null
-    return window.EllenialTheme.control({
-      label: s.theme, autoHint: s.themeAutoHint, separator: ' · ',
-      labels: { auto: s.themeAuto, light: s.themeLight, dark: s.themeDark },
-    })
+  // The shared Ellenial ☰ (ellenial-settings.js, 8–15 Dec 2026): language first, then theme, saved on this
+  // phone only. Auto language = nothing saved, so the phone decides (Swedish if any of its languages is).
+  function menuBtn() {
+    if (!window.EllenialSettings) return null
+    return window.EllenialSettings.button({ label: t().settingsTitle, onclick: () => {
+      const s = t()
+      window.EllenialSettings.open({
+        title: s.settingsTitle, done: s.done, close: s.close, saved: s.savedOnPhone,
+        lang: { label: s.language, hint: s.autoFollows,
+          get: () => { const v = store.get('lang', null); return v === 'sv' || v === 'en' ? v : 'auto' },
+          set: (v) => {
+            if (v === 'auto') { try { localStorage.removeItem('ellenial-maps:lang') } catch { /* fine */ } } else store.set('lang', v)
+            lang = v === 'auto' ? phoneLang() : v; render()
+          } },
+        theme: { label: s.theme, hint: s.autoFollows, labels: { auto: s.themeAuto, light: s.themeLight, dark: s.themeDark } },
+      })
+    } })
   }
 
-  function langSwitch() {
-    const btn = (code) => h('button', {
-      type: 'button', class: 'lang', 'aria-pressed': String(lang === code), lang: code,
-      onclick: () => { lang = code; store.set('lang', code); render() },
-    }, code.toUpperCase())
-    return h('span', { class: 'langs', role: 'group', 'aria-label': t().language }, btn('en'), ' | ', btn('sv'))
+  // Inner pages (dog, about): the same two rows as home, with Back after ☰.
+  function pageHead() {
+    return h('header', { class: 'app-head' },
+      h('div', { class: 'es-row1' }, brandMark()),
+      h('div', { class: 'es-row2' }, menuBtn(),
+        h('a', { class: 'round-btn', href: '#/', 'aria-label': t().back, onclick: goBack }, svg(ICON.back)),
+        h('span', { class: 'es-push' }), helpBtn()))
   }
-
   function topBar(title, closeIcon) {
     return h('div', { class: 'topbar' },
       h('a', { class: 'round-btn', href: '#/', 'aria-label': closeIcon ? t().close : t().back, onclick: goBack }, svg(closeIcon ? ICON.close : ICON.back)),
@@ -386,7 +395,10 @@
     home.className = `home home--${state.view}`
 
     fill($('#home-top'),
-      h('div', { class: 'brandbar' }, brandMark(), h('div', { class: 'brandbar__end' }, helpBtn(), dogSwitch(false))),
+      // Two rows, the same in every Ellenial app (Ellen, 8–15 Dec 2026): name on top, then ☰ … dog switch, "?" last.
+      h('header', { class: 'app-head brandbar' },
+        h('div', { class: 'es-row1' }, brandMark()),
+        h('div', { class: 'es-row2' }, menuBtn(), h('span', { class: 'es-push' }), dogSwitch(false), helpBtn())),
       h('h1', { class: 'sr-only' }, s.homeHeading),
       searchRow(),
       h('div', { class: 'chiprow' },
@@ -1142,7 +1154,7 @@
     const pos = (md) => { const [m, dd] = md.split('-').map(Number); return ((Date.UTC(2001, m - 1, dd) - Date.UTC(2001, 0, 1)) / 864e5 / 365) * 100 }
     document.title = `${s.withYourDog} · ${s.title}`
     return h('div', { class: 'page page--dog' },
-      topBar(null),
+      pageHead(),
       h('p', { class: 'kicker' }, s.withYourDog),
       h('h1', { class: 'heading' }, s.dogHeading),
       h('section', { class: 'panel' },
@@ -1179,7 +1191,7 @@
     const ext = (href, text) => h('a', { href, rel: 'noopener noreferrer', target: '_blank' }, text)
     document.title = `${s.aboutHeading} · ${s.title}`
     return h('div', { class: 'page page--about' },
-      topBar(null),
+      pageHead(),
       h('h1', { class: 'heading' }, s.aboutHeading),
       h('p', null, s.aboutIntro, ' ', ext('https://ellenial.app', 'ellenial.app')),
       h('h2', { class: 'subheading' }, s.privacyHeading), h('p', null, s.privacyText),

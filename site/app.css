@@ -463,3 +463,9 @@ body.is-locked { overflow: hidden; overscroll-behavior: none; }
 .footer.ell-foot { margin-top: 32px; }
 .sheet .footer.ell-foot { margin-top: 20px; }
 .ell-foot .footer__prefs { font-size: 12px; }
+
+/* Two-row header (8–15 Dec 2026): rows from ellenial-settings.css; the "?" matches ☰ (44 px, outlined). */
+.app-head { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; }
+.brandbar.app-head { padding-top: 14px; }
+.page--dog .app-head, .page--about .app-head { padding-top: 16px; }
+.help-btn { width: 44px; height: 44px; border-color: var(--accent); color: var(--ink); font: 600 20px/1 var(--serif); }

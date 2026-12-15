@@ -1,0 +1,67 @@
+/* ellenial-settings.css · shared Ellenial pattern (with ellenial-settings.js) · AGPL-3.0
+   The two-row header, the ☰ button and the Settings sheet. Reads the app's own colour variables,
+   so it follows Auto / Light / Dark. Copy unchanged into every Ellenial app. Apps name a few colours
+   differently (--card, --night, --indigo, --periwinkle …), so each surface falls back to those names. */
+
+/* Header: row 1 = icon + name (thin line under it), row 2 = ☰ · Back … actions · ? */
+.es-row1 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.es-row2 { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.es-row2 > .es-push { flex: 1; }
+
+.es-menu {
+  width: 44px; height: 44px; flex: none; border-radius: 999px; padding: 0;
+  border: 1.5px solid var(--accent, var(--indigo)); background: transparent; color: var(--ink, var(--night));
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+.es-sheet {
+  width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto; box-sizing: border-box;
+  margin: auto auto 0; padding: 14px 20px max(24px, env(safe-area-inset-bottom));
+  border: 0; border-radius: 24px 24px 0 0;
+  background: var(--surface, var(--card)); color: var(--ink, var(--night));
+  display: flex; flex-direction: column; gap: 18px;
+}
+.es-sheet:not([open]) { display: none; }
+.es-sheet::before {
+  content: ""; align-self: center; width: 44px; height: 5px; border-radius: 999px;
+  background: var(--muted, var(--ink-muted)); opacity: .6;
+}
+.es-sheet::backdrop { background: rgba(10, 8, 16, .55); }
+@media (min-width: 640px) {
+  .es-sheet { margin: auto; border-radius: 24px; padding: 20px 24px 24px; }
+  .es-sheet::before { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .es-sheet[open] { animation: es-up .22s ease-out; }
+  @keyframes es-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+.es-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.es-title { margin: 0; font-family: var(--display, var(--serif, var(--font-display, Georgia, serif))); font-weight: 600; font-size: 24px; line-height: 1.2; }
+.es-x {
+  width: 44px; height: 44px; flex: none; border: 0; border-radius: 999px; padding: 0;
+  background: transparent; color: var(--ink, var(--night)); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.es-block { display: flex; flex-direction: column; gap: 8px; }
+.es-label { margin: 0; font-size: 14px; font-weight: 600; }
+.es-hint, .es-saved { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted, var(--ink-muted)); }
+.es-saved { border-top: 1px solid var(--line); padding-top: 14px; }
+.es-seg { display: flex; border: 1.5px solid var(--accent, var(--indigo)); border-radius: 999px; overflow: hidden; }
+.es-seg__btn {
+  flex: 1; min-height: 44px; padding: 0 8px; border: 0; background: transparent; cursor: pointer;
+  color: var(--ink, var(--night)); font: inherit; font-size: 14px; font-weight: 500;
+}
+.es-seg__btn + .es-seg__btn { border-left: 1px solid var(--line); }
+.es-seg__btn[aria-pressed="true"] {
+  background: var(--peri, var(--periwinkle)); color: var(--on-peri, var(--ink, var(--night))); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.es-extra { display: flex; flex-direction: column; }
+.es-extra__label { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted, var(--ink-muted)); }
+.es-row {
+  min-height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent;
+  color: var(--ink, var(--night)); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer;
+}
+.es-ok {
+  min-height: 52px; border: 1.5px solid var(--accent, var(--indigo)); border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink, var(--night)); font: inherit; font-size: 16px; font-weight: 600;
+}
