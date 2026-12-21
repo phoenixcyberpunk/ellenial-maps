@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-14T20:33:39.748Z",
+ "generated": "2026-12-21T11:01:30.316Z",
  "source": "Geofabrik Sweden extract (OpenStreetMap)",
- "features": 139357,
+ "features": 139706,
  "landmarks": {
   "Slottsskogen": true,
   "Delsjö": true,
@@ -17,53 +17,53 @@
   "Stadsparken": true
  },
  "trail": [
-  "read 139357 features from work/area.geojsonseq",
-  "14114 places after merging twins",
-  "wikidata protected area: 2179 with photos",
-  "wikidata park: 662 with photos",
+  "read 139706 features from work/area.geojsonseq",
+  "14117 places after merging twins",
+  "wikidata protected area: failed (terminated)",
+  "wikidata park: failed (terminated)",
   "wikidata beach: 26 with photos",
-  "wikidata square: 336 with photos",
-  "wikidata garden: 219 with photos",
+  "wikidata square: 335 with photos",
+  "wikidata garden: failed (The operation was aborted due to timeout)",
   "wikidata library: 155 with photos",
   "wikidata viewpoint: 23 with photos",
-  "photos: 194 matched to Wikidata by name and location (3077 names)",
-  "photos: 98 from photos taken at the place (9 new lookups, 4017 places still to check in later weeks)",
-  "photos: 13 requests to Wikimedia (54 new Wikidata items, 6 new files)",
-  "galleries: 1943 places with a gallery (7 new categories asked, 0 left for later weeks)",
-  "search: 14114 places, 4686 towns and areas, 293 parts"
+  "photos: 69 matched to Wikidata by name and location (453 names)",
+  "photos: 110 from photos taken at the place (21 new lookups, 4039 places still to check in later weeks)",
+  "photos: 28 requests to Wikimedia (101 new Wikidata items, 18 new files)",
+  "galleries: 1956 places with a gallery (15 new categories asked, 0 left for later weeks)",
+  "search: 14117 places, 4686 towns and areas, 293 parts"
  ],
  "counts": {
-  "places": 14114,
+  "places": 14117,
   "bySetting": {
-   "nature": 7093,
-   "water": 1699,
+   "nature": 7092,
+   "water": 1702,
    "urban": 3268,
    "gardens": 193,
    "squares": 612,
    "libraries": 665,
-   "view": 584
+   "view": 585
   },
-  "withPhoto": 2990,
+  "withPhoto": 2904,
   "photoFrom": {
-   "linked": 2699,
-   "wikidata-match": 194,
-   "nearby": 97
+   "linked": 2726,
+   "nearby": 109,
+   "wikidata-match": 69
   },
-  "withoutPhoto": 11124,
+  "withoutPhoto": 11213,
   "withoutPhotoBySetting": {
-   "nature": 4946,
-   "urban": 2903,
-   "water": 1521,
+   "nature": 4970,
+   "urban": 2951,
+   "water": 1529,
    "gardens": 171,
    "squares": 473,
    "libraries": 577,
-   "view": 533
+   "view": 542
   },
-  "toilets": 7438,
+  "toilets": 7440,
   "water": 986,
-  "dogParks": 1121,
+  "dogParks": 1122,
   "squares": 706,
   "towns": 4686
  },
- "seconds": 32
+ "seconds": 284
 }
