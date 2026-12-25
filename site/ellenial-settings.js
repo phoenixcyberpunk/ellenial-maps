@@ -7,6 +7,9 @@
  * Settings opens as a sheet from the bottom: Language first, then Theme, the same order everywhere,
  * then the app's own settings, if it has any. Language and theme are NOT in the footer any more.
  *
+ * THE ORIGINAL of this file lives in the ellenial repo (site/). Change it there, then copy it
+ * unchanged into every app. ops/check-shared-copies.mjs in that repo tells when a copy differs.
+ *
  * HOW TO USE IN ANOTHER ELLENIAL APP
  * 1. Copy ellenial-settings.js and ellenial-settings.css into the app, unchanged. Load the stylesheet
  *    after the app's own (it reads --surface/--card, --ink, --muted, --accent, --on-accent, --peri,
@@ -17,127 +20,238 @@
  *      lang: { label: 'Language', labels: { auto: 'Auto', sv: 'Svenska', en: 'English' },
  *              hint: 'Auto follows your phone.', get: fn -> 'auto'|'sv'|'en', set: fn(v) },   // or null
  *      theme: { label: 'Theme', labels: { auto: 'Auto', light: 'Light', dark: 'Dark' }, hint: 'Auto follows your phone.' },
- *      extra: { label: 'This room', items: [{ label, onclick }] }   // optional, the app's own things
+ *      extra: { label: 'This room', items: [{ label, onclick }] },  // optional, the app's own things
+ *      about: ['A short note about how the app works.']               // optional, plain lines before 'saved'
  *    }) }
  *    Language options always show in their own language: "Svenska", "English".
  * 4. Test: opens, closes with Done, ✕, Esc or a tap outside; focus goes back to ☰; a pick shows at once.
  */
-;(function () {
-  'use strict'
+(function () {
+  'use strict';
 
-  function el(tag, cls, text) {
-    var e = document.createElement(tag)
-    if (cls) e.className = cls
-    if (text != null) e.textContent = text
-    return e
-  }
-  function svg(paths, w) {
-    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg')
-    s.setAttribute('width', w || 22); s.setAttribute('height', w || 22); s.setAttribute('viewBox', '0 0 24 24')
-    s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2')
-    s.setAttribute('stroke-linecap', 'round'); s.setAttribute('aria-hidden', 'true')
-    var p = document.createElementNS(ns, 'path'); p.setAttribute('d', paths); s.appendChild(p)
-    return s
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+  const ICON_SIZE = 22;
+  const MENU_ICON_PATH = 'M4 7h16M4 12h16M4 17h16';
+  const CLOSE_ICON_PATH = 'M6 6l12 12M18 6L6 18';
+
+  const LANGUAGE_CHOICES = ['auto', 'sv', 'en'];
+  const DEFAULT_LANGUAGE_LABELS = { auto: 'Auto', sv: 'Svenska', en: 'English' };
+  // Each language's own name is marked as that language, so a screen reader says it right.
+  const LANGUAGE_OF_CHOICE = { sv: 'sv', en: 'en' };
+
+  const THEME_CHOICES = ['auto', 'light', 'dark'];
+  const DEFAULT_THEME_LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+
+  /* ---------- small building blocks ---------- */
+
+  function makeElement(tagName, className, text) {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    if (text != null) element.textContent = text;
+    return element;
   }
 
-  function button(opts) {
-    opts = opts || {}
-    var b = el('button', 'es-menu')
-    b.type = 'button'
-    b.setAttribute('aria-label', opts.label || 'Settings')
-    b.setAttribute('aria-haspopup', 'dialog')
-    if (opts.id) b.id = opts.id
-    b.appendChild(svg('M4 7h16M4 12h16M4 17h16'))
-    if (opts.onclick) b.addEventListener('click', opts.onclick)
-    return b
+  function makeButton(className, text) {
+    const button = makeElement('button', className, text);
+    button.type = 'button';
+    return button;
   }
+
+  function makeLineIcon(pathData) {
+    const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
+    icon.setAttribute('width', ICON_SIZE);
+    icon.setAttribute('height', ICON_SIZE);
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '2');
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NAMESPACE, 'path');
+    path.setAttribute('d', pathData);
+    icon.appendChild(path);
+    return icon;
+  }
+
+  /* ---------- the ☰ button ---------- */
+
+  function button(options) {
+    options = options || {};
+    const menuButton = makeButton('es-menu');
+    menuButton.setAttribute('aria-label', options.label || 'Settings');
+    menuButton.setAttribute('aria-haspopup', 'dialog');
+    if (options.id) menuButton.id = options.id;
+    menuButton.appendChild(makeLineIcon(MENU_ICON_PATH));
+    if (options.onclick) menuButton.addEventListener('click', options.onclick);
+    return menuButton;
+  }
+
+  /* ---------- the parts of the sheet ---------- */
 
   // A row of choices: one tap each, the chosen one filled + bold + underlined (never colour alone).
-  function choices(label, keys, labels, current, onPick, langs) {
-    var g = el('div', 'es-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label)
-    var btns = keys.map(function (k) {
-      var b = el('button', 'es-seg__btn', labels[k]); b.type = 'button'
-      if (langs && langs[k]) b.lang = langs[k]
-      b.setAttribute('aria-pressed', String(k === current))
-      b.addEventListener('click', function () {
-        btns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)) })
-        onPick(k)
-      })
-      g.appendChild(b); return b
-    })
-    return g
+  function makeChoiceRow(groupLabel, choiceKeys, labels, currentKey, onPick, languageOfChoice) {
+    const group = makeElement('div', 'es-seg');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', groupLabel);
+
+    const choiceButtons = choiceKeys.map(function (choiceKey) {
+      const choiceButton = makeButton('es-seg__btn', labels[choiceKey]);
+      if (languageOfChoice && languageOfChoice[choiceKey]) {
+        choiceButton.lang = languageOfChoice[choiceKey];
+      }
+      choiceButton.setAttribute('aria-pressed', String(choiceKey === currentKey));
+      choiceButton.addEventListener('click', function () {
+        choiceButtons.forEach(function (other) {
+          other.setAttribute('aria-pressed', String(other === choiceButton));
+        });
+        onPick(choiceKey);
+      });
+      group.appendChild(choiceButton);
+      return choiceButton;
+    });
+    return group;
   }
-  function block(label, control, hint) {
-    var w = el('div', 'es-block')
-    w.appendChild(el('p', 'es-label', label)); w.appendChild(control)
-    if (hint) w.appendChild(el('p', 'es-hint', hint))
-    return w
+
+  function makeBlock(label, control, hint) {
+    const block = makeElement('div', 'es-block');
+    block.appendChild(makeElement('p', 'es-label', label));
+    block.appendChild(control);
+    if (hint) block.appendChild(makeElement('p', 'es-hint', hint));
+    return block;
   }
 
-  function open(cfg) {
-    cfg = cfg || {}
-    var opener = document.activeElement
-    var d = el('dialog', 'es-sheet')
-    var titleId = 'es-title-' + Math.random().toString(36).slice(2, 8)
-    d.setAttribute('aria-labelledby', titleId)
+  function makeLanguageBlock(language) {
+    const label = language.label || 'Language';
+    const chosen = language.get ? language.get() : 'auto';
+    const choiceRow = makeChoiceRow(
+      label,
+      LANGUAGE_CHOICES,
+      language.labels || DEFAULT_LANGUAGE_LABELS,
+      chosen,
+      function (choice) {
+        if (language.set) language.set(choice);
+      },
+      LANGUAGE_OF_CHOICE,
+    );
+    return makeBlock(label, choiceRow, language.hint);
+  }
 
-    var head = el('div', 'es-head')
-    var t = el('h2', 'es-title', cfg.title || 'Settings'); t.id = titleId
-    var x = el('button', 'es-x'); x.type = 'button'; x.setAttribute('aria-label', cfg.close || 'Close')
-    x.appendChild(svg('M6 6l12 12M18 6L6 18'))
-    head.appendChild(t); head.appendChild(x); d.appendChild(head)
+  function makeThemeBlock(theme) {
+    const label = theme.label || 'Theme';
+    const choiceRow = makeChoiceRow(
+      label,
+      THEME_CHOICES,
+      theme.labels || DEFAULT_THEME_LABELS,
+      window.EllenialTheme.get(),
+      function (choice) {
+        window.EllenialTheme.set(choice);
+      },
+    );
+    return makeBlock(label, choiceRow, theme.hint);
+  }
 
-    if (cfg.lang) {
-      var L = cfg.lang
-      d.appendChild(block(L.label || 'Language',
-        choices(L.label || 'Language', ['auto', 'sv', 'en'], L.labels || { auto: 'Auto', sv: 'Svenska', en: 'English' },
-          L.get ? L.get() : 'auto', function (v) { if (L.set) L.set(v) }, { sv: 'sv', en: 'en' }),
-        L.hint))
-    }
-    if (cfg.theme !== null && window.EllenialTheme) {
-      var T = cfg.theme || {}
-      d.appendChild(block(T.label || 'Theme',
-        choices(T.label || 'Theme', ['auto', 'light', 'dark'], T.labels || { auto: 'Auto', light: 'Light', dark: 'Dark' },
-          window.EllenialTheme.get(), function (v) { window.EllenialTheme.set(v) }),
-        T.hint))
-    }
-    if (cfg.extra && cfg.extra.items && cfg.extra.items.length) {
-      var ex = el('div', 'es-extra')
-      if (cfg.extra.label) ex.appendChild(el('p', 'es-extra__label', cfg.extra.label))
-      cfg.extra.items.forEach(function (it) {
-        var b = el('button', 'es-row' + (it.danger ? ' es-row--danger' : ''), it.label); b.type = 'button'
-        b.addEventListener('click', function () { close(); if (it.onclick) it.onclick() })
-        ex.appendChild(b)
-      })
-      d.appendChild(ex)
-    }
-    if (cfg.saved) d.appendChild(el('p', 'es-saved', cfg.saved))
-    var ok = el('button', 'es-ok', cfg.done || 'Done'); ok.type = 'button'
-    d.appendChild(ok)
+  // The app's own rows. A tap closes the sheet first, then does the row's own thing.
+  function makeExtraRows(extra, closeSheet) {
+    const section = makeElement('div', 'es-extra');
+    if (extra.label) section.appendChild(makeElement('p', 'es-extra__label', extra.label));
+    extra.items.forEach(function (item) {
+      const row = makeButton('es-row' + (item.danger ? ' es-row--danger' : ''), item.label);
+      row.addEventListener('click', function () {
+        closeSheet();
+        if (item.onclick) item.onclick();
+      });
+      section.appendChild(row);
+    });
+    return section;
+  }
 
-    var done = false
+  function makeAboutLines(lines) {
+    const section = makeElement('div', 'es-about');
+    lines.forEach(function (line) {
+      section.appendChild(makeElement('p', 'es-hint', line));
+    });
+    return section;
+  }
+
+  /* ---------- the Settings sheet ---------- */
+
+  function open(config) {
+    config = config || {};
+    // Remember what had the focus (the ☰ button), so it can get the focus back on close.
+    const opener = document.activeElement;
+
+    const sheet = makeElement('dialog', 'es-sheet');
+    const titleId = 'es-title-' + Math.random().toString(36).slice(2, 8);
+    sheet.setAttribute('aria-labelledby', titleId);
+
+    const head = makeElement('div', 'es-head');
+    const title = makeElement('h2', 'es-title', config.title || 'Settings');
+    title.id = titleId;
+    const closeButton = makeButton('es-x');
+    closeButton.setAttribute('aria-label', config.close || 'Close');
+    closeButton.appendChild(makeLineIcon(CLOSE_ICON_PATH));
+    head.appendChild(title);
+    head.appendChild(closeButton);
+    sheet.appendChild(head);
+
+    if (config.lang) sheet.appendChild(makeLanguageBlock(config.lang));
+
+    // theme: null hides the theme row; leaving it out shows it with English labels.
+    if (config.theme !== null && window.EllenialTheme) {
+      sheet.appendChild(makeThemeBlock(config.theme || {}));
+    }
+    if (config.extra && config.extra.items && config.extra.items.length) {
+      sheet.appendChild(makeExtraRows(config.extra, close));
+    }
+    if (config.about && config.about.length) sheet.appendChild(makeAboutLines(config.about));
+    if (config.saved) sheet.appendChild(makeElement('p', 'es-saved', config.saved));
+
+    const doneButton = makeButton('es-ok', config.done || 'Done');
+    sheet.appendChild(doneButton);
+
+    let isClosed = false;
     function close() {
-      if (done) return; done = true
-      try { d.close() } catch (e) {}
-      d.remove()
-      if (opener && opener.focus) opener.focus()
-      if (cfg.onclose) cfg.onclose()
+      if (isClosed) return;
+      isClosed = true;
+      try {
+        sheet.close();
+      } catch (error) {
+        // The sheet was already closed by the browser: fine.
+      }
+      sheet.remove();
+      if (opener && opener.focus) opener.focus();
+      if (config.onclose) config.onclose();
     }
-    ok.addEventListener('click', close)
-    x.addEventListener('click', close)
-    d.addEventListener('cancel', function (e) { e.preventDefault(); close() })
-    // Close only when the press started on the backdrop (dragging text out of the sheet must not close it).
-    var downOnBackdrop = false
-    d.addEventListener('pointerdown', function (e) { downOnBackdrop = e.target === d })
-    d.addEventListener('click', function (e) {
-      if (e.target !== d || !downOnBackdrop) return
-      var r = d.getBoundingClientRect()
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
-    })
-    document.body.appendChild(d)
-    d.showModal()
-    return { close: close, el: d }
+
+    doneButton.addEventListener('click', close);
+    closeButton.addEventListener('click', close);
+    // Esc: close our own way, so the focus goes back and onclose runs.
+    sheet.addEventListener('cancel', function (event) {
+      event.preventDefault();
+      close();
+    });
+
+    // A tap on the dimmed area outside closes the sheet, but only when the press also started
+    // there (dragging to select text and letting go outside must not close it).
+    let pressStartedOutside = false;
+    sheet.addEventListener('pointerdown', function (event) {
+      pressStartedOutside = event.target === sheet;
+    });
+    sheet.addEventListener('click', function (event) {
+      if (event.target !== sheet || !pressStartedOutside) return;
+      const box = sheet.getBoundingClientRect();
+      const isOutside =
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom;
+      if (isOutside) close();
+    });
+
+    document.body.appendChild(sheet);
+    sheet.showModal();
+    return { close: close, el: sheet };
   }
 
-  window.EllenialSettings = { button: button, open: open }
-})()
+  window.EllenialSettings = { button: button, open: open };
+})();

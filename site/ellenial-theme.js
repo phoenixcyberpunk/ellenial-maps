@@ -3,6 +3,9 @@
  * Auto / Light / Dark for any Ellenial app. The choice is saved on this device only
  * (localStorage), never sent anywhere, no account.
  *
+ * THE ORIGINAL of this file lives in the ellenial repo (site/). Change it there, then copy it
+ * unchanged into every app. ops/check-shared-copies.mjs in that repo tells when a copy differs.
+ *
  * HOW TO USE IN ANOTHER ELLENIAL APP
  * 1. Copy this file into the app's public folder, unchanged.
  * 2. Load it in <head>, BEFORE the stylesheet, as a normal (not async/defer) script, so the
@@ -30,97 +33,188 @@
  *      EllenialTheme.control(opts) -> the switch element
  * The <html> element gets data-theme="light|dark" (shown) and data-theme-pref="auto|light|dark".
  */
-;(function () {
-  'use strict'
-  var PREFS = ['auto', 'light', 'dark']
-  var script = document.currentScript
-  var cfg = (script && script.dataset) || {}
-  var KEY = cfg.key || 'ellenial:theme'
-  var root = document.documentElement
-  var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
-  var listeners = []
-  var controls = []
+(function () {
+  'use strict';
 
-  function read() {
-    try { var v = localStorage.getItem(KEY); return PREFS.indexOf(v) > 0 ? v : 'auto' } catch (e) { return 'auto' }
-  }
-  function write(pref) {
-    try { pref === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, pref) } catch (e) { /* private mode: fine */ }
-  }
-  function fromUrl() {
-    try { var v = new URLSearchParams(location.search).get('theme'); return PREFS.indexOf(v) >= 0 ? v : null } catch (e) { return null }
+  const CHOICES = ['auto', 'light', 'dark'];
+  const DEFAULT_STORAGE_KEY = 'ellenial:theme';
+  const DEFAULT_LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+  const DEFAULT_SWITCH_CLASS = 'theme-switch';
+
+  // What the app wrote on this file's own <script> tag: data-light, data-dark, data-key.
+  const scriptTag = document.currentScript;
+  const settings = (scriptTag && scriptTag.dataset) || {};
+  const storageKey = settings.key || DEFAULT_STORAGE_KEY;
+
+  const page = document.documentElement;
+  const phonePrefersDark = window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  let changeListeners = [];
+  let switchesOnPage = [];
+
+  /* ---------- reading and saving the choice ---------- */
+
+  // Storage can be switched off (private mode, strict settings). Then the page simply follows
+  // the phone, and nothing breaks.
+  function readSavedChoice() {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      // "auto" is never stored: no saved value means Auto.
+      return saved === 'light' || saved === 'dark' ? saved : 'auto';
+    } catch (error) {
+      return 'auto';
+    }
   }
 
-  var pref = fromUrl() || read()
+  function saveChoice(choice) {
+    try {
+      if (choice === 'auto') localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, choice);
+    } catch (error) {
+      // Private mode: the choice lasts for this visit only, which is fine.
+    }
+  }
 
-  function resolve(p) { return p === 'auto' ? (media && media.matches ? 'dark' : 'light') : p }
+  // ?theme=dark in the address applies to this visit only and is never saved (for testing).
+  function choiceFromAddress() {
+    try {
+      const asked = new URLSearchParams(location.search).get('theme');
+      return CHOICES.indexOf(asked) >= 0 ? asked : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  let chosen = choiceFromAddress() || readSavedChoice();
+
+  /* ---------- showing the choice ---------- */
+
+  function themeShownFor(choice) {
+    if (choice !== 'auto') return choice;
+    return phonePrefersDark && phonePrefersDark.matches ? 'dark' : 'light';
+  }
 
   function apply() {
-    var shown = resolve(pref)
-    root.setAttribute('data-theme', shown)
-    root.setAttribute('data-theme-pref', pref)
-    root.style.colorScheme = shown
-    var bar = shown === 'dark' ? cfg.dark : cfg.light
-    if (bar) {
-      var metas = document.querySelectorAll('meta[name="theme-color"]')
-      for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', bar)
+    const shown = themeShownFor(chosen);
+    page.setAttribute('data-theme', shown);
+    page.setAttribute('data-theme-pref', chosen);
+    page.style.colorScheme = shown;
+
+    // The browser's own bar around the page gets the theme's colour too.
+    const barColour = shown === 'dark' ? settings.dark : settings.light;
+    if (barColour) {
+      document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+        meta.setAttribute('content', barColour);
+      });
     }
-    for (var j = 0; j < controls.length; j++) syncControl(controls[j])
-    var info = { pref: pref, resolved: shown }
-    for (var k = 0; k < listeners.length; k++) { try { listeners[k](info) } catch (e) { console.warn('theme listener:', e) } }
+
+    switchesOnPage.forEach(markChosenButton);
+
+    const news = { pref: chosen, resolved: shown };
+    changeListeners.forEach(function (listener) {
+      // One app's broken listener must not stop the theme from changing.
+      try {
+        listener(news);
+      } catch (error) {
+        console.warn('theme listener:', error);
+      }
+    });
   }
 
-  function set(p) {
-    if (PREFS.indexOf(p) < 0) return
-    pref = p
-    write(p)
-    apply()
+  function set(choice) {
+    if (CHOICES.indexOf(choice) < 0) return;
+    chosen = choice;
+    saveChoice(choice);
+    apply();
   }
 
   // The phone switching between light and dark only matters while on Auto.
-  function onSystem() { if (pref === 'auto') apply() }
-  if (media) media.addEventListener ? media.addEventListener('change', onSystem) : media.addListener(onSystem)
-
-  // Another tab of the same app changed the choice: follow it.
-  window.addEventListener('storage', function (e) { if (e.key === KEY && !fromUrl()) { pref = read(); apply() } })
-
-  function syncControl(el) {
-    var btns = el.querySelectorAll('[data-theme-value]')
-    for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-theme-value') === pref))
+  function onPhoneThemeChange() {
+    if (chosen === 'auto') apply();
+  }
+  if (phonePrefersDark) {
+    // Older Safari only knows addListener.
+    if (phonePrefersDark.addEventListener) {
+      phonePrefersDark.addEventListener('change', onPhoneThemeChange);
+    } else {
+      phonePrefersDark.addListener(onPhoneThemeChange);
+    }
   }
 
-  function control(opts) {
-    opts = opts || {}
-    var labels = opts.labels || { auto: 'Auto', light: 'Light', dark: 'Dark' }
-    var el = document.createElement('span')
-    el.className = opts.className || 'theme-switch'
-    el.setAttribute('role', 'group')
-    el.setAttribute('aria-label', opts.label || 'Theme')
-    PREFS.forEach(function (p, i) {
-      if (i && opts.separator != null) el.append(opts.separator)
-      var b = document.createElement('button')
-      b.type = 'button'
-      b.className = (opts.className || 'theme-switch') + '__btn'
-      b.setAttribute('data-theme-value', p)
-      b.textContent = labels[p]
-      if (p === 'auto' && opts.autoHint) b.title = opts.autoHint
-      b.addEventListener('click', function () { set(p) })
-      el.append(b)
-    })
+  // Another tab of the same app changed the choice: follow it.
+  window.addEventListener('storage', function (event) {
+    if (event.key === storageKey && !choiceFromAddress()) {
+      chosen = readSavedChoice();
+      apply();
+    }
+  });
+
+  /* ---------- the ready-made switch ---------- */
+
+  function markChosenButton(switchElement) {
+    switchElement.querySelectorAll('[data-theme-value]').forEach(function (choiceButton) {
+      const isChosen = choiceButton.getAttribute('data-theme-value') === chosen;
+      choiceButton.setAttribute('aria-pressed', String(isChosen));
+    });
+  }
+
+  function control(options) {
+    options = options || {};
+    const labels = options.labels || DEFAULT_LABELS;
+    const className = options.className || DEFAULT_SWITCH_CLASS;
+
+    const switchElement = document.createElement('span');
+    switchElement.className = className;
+    switchElement.setAttribute('role', 'group');
+    switchElement.setAttribute('aria-label', options.label || 'Theme');
+
+    CHOICES.forEach(function (choice, position) {
+      const isFirst = position === 0;
+      if (!isFirst && options.separator != null) switchElement.append(options.separator);
+
+      const choiceButton = document.createElement('button');
+      choiceButton.type = 'button';
+      choiceButton.className = className + '__btn';
+      choiceButton.setAttribute('data-theme-value', choice);
+      choiceButton.textContent = labels[choice];
+      if (choice === 'auto' && options.autoHint) choiceButton.title = options.autoHint;
+      choiceButton.addEventListener('click', function () {
+        set(choice);
+      });
+      switchElement.append(choiceButton);
+    });
+
     // Apps re-render often; forget switches that are no longer on the page.
-    controls = controls.filter(function (c) { return c.isConnected })
-    controls.push(el)
-    syncControl(el)
-    return el
+    switchesOnPage = switchesOnPage.filter(function (earlierSwitch) {
+      return earlierSwitch.isConnected;
+    });
+    switchesOnPage.push(switchElement);
+    markChosenButton(switchElement);
+    return switchElement;
+  }
+
+  function onChange(listener) {
+    changeListeners.push(listener);
+    return function unsubscribe() {
+      changeListeners = changeListeners.filter(function (other) {
+        return other !== listener;
+      });
+    };
   }
 
   window.EllenialTheme = {
-    get: function () { return pref },
-    resolved: function () { return resolve(pref) },
+    get: function () {
+      return chosen;
+    },
+    resolved: function () {
+      return themeShownFor(chosen);
+    },
     set: set,
-    onChange: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn }) } },
+    onChange: onChange,
     control: control,
-  }
+  };
 
-  apply()
-})()
+  apply();
+})();
